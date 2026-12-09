@@ -99,6 +99,18 @@ class _VoteAppState extends State<VoteApp> {
 }
 
 // ==================== ৩ ধাপের নির্দেশিকা স্লাইড ====================
+class SlideItem {
+  final IconData icon;
+  final String title;
+  final String desc;
+
+  const SlideItem({
+    required this.icon,
+    required this.title,
+    required this.desc,
+  });
+}
+
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback onFinish;
   final bool isDark;
@@ -123,25 +135,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentIndex = 0;
 
-  final List> _slides = [
-    {
-      'icon': Icons.upload_file_rounded,
-      'title': '১. ডেটা বা জেসন যুক্ত করুন',
-      'desc':
+  final List<SlideItem> _slides = const [
+    SlideItem(
+      icon: Icons.upload_file_rounded,
+      title: '১. ডেটা বা জেসন যুক্ত করুন',
+      desc:
           'প্রথমে ওপরে ডানপাশের "+ ডেটা / জেসন যুক্ত করুন" বাটনে চাপ দিয়ে আপনার ওয়ার্ডের পুরুষ ও মহিলার তালিকা আপলোড করুন।',
-    },
-    {
-      'icon': Icons.search_rounded,
-      'title': '২. দ্রুত নাম ও সিরিয়াল খুঁজুন',
-      'desc':
+    ),
+    SlideItem(
+      icon: Icons.search_rounded,
+      title: '২. দ্রুত নাম ও সিরিয়াল খুঁজুন',
+      desc:
           'সার্চ বারে ভোটারের নাম, পিতার নাম বা বাড়ির নাম লিখলেই মুহূর্তেই তার ক্রমিক নম্বর ও পৃষ্ঠা নম্বর চলে আসবে।',
-    },
-    {
-      'icon': Icons.check_circle_outline_rounded,
-      'title': '৩. কার্ড বিতরণ হিসাব রাখুন',
-      'desc':
+    ),
+    SlideItem(
+      icon: Icons.check_circle_outline_rounded,
+      title: '৩. কার্ড বিতরণ হিসাব রাখুন',
+      desc:
           'কার্ড দেওয়া হয়ে গেলে "কার্ড দেওয়া হয়েছে" বাটনে চাপ দিয়ে টিক দিয়ে রাখুন। ইন্টারনেট ছাড়াই এটি ১০০% কাজ করবে।',
-    },
+    ),
   ];
 
   void _goHome() {
@@ -190,14 +202,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            item['icon'],
+                            item.icon,
                             size: 80,
                             color: const Color(0xFF006A4E),
                           ),
                         ),
                         const SizedBox(height: 32),
                         Text(
-                          item['title'],
+                          item.title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 24,
@@ -206,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          item['desc'],
+                          item.desc,
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 17, height: 1.5),
                         ),

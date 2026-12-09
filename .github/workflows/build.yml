@@ -27,7 +27,7 @@ jobs:
       - name: Create Android platform files
         run: flutter create . --org com.ahm --project-name vote --platforms android
 
-      - name: Configure Android SDK 36 for App & All Plugins
+      - name: Configure Android SDK 36, App Label & Permissions
         run: |
           sed -i 's/android:label="vote"/android:label="ভোট"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<queries><intent><action android:name="android.intent.action.VIEW" \/><data android:scheme="https" \/><\/intent><\/queries><application/g' android/app/src/main/AndroidManifest.xml
@@ -35,23 +35,12 @@ jobs:
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' android/app/build.gradle.kts
             cat << 'EOF' >> android/build.gradle.kts
 
-          gradle.projectsEvaluated {
-              subprojects {
-                  extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.apply {
-                      compileSdkVersion(36)
-                  }
-              }
-          }
-          EOF
-          elif [ -f android/app/build.gradle ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' android/app/build.gradle
-            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/g' android/app/build.gradle
-            cat << 'EOF' >> android/build.gradle
-
-          gradle.projectsEvaluated {
-              subprojects {
-                  if (project.hasProperty("android")) {
-                      android.compileSdkVersion = 36
+          subprojects {
+              plugins.withId("com.android.library") {
+                  extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
+                      finalizeDsl { extension ->
+                          extension.compileSdk = 36
+                      }
                   }
               }
           }

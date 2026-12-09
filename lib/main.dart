@@ -140,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       icon: Icons.upload_file_rounded,
       title: '১. ডেটা বা জেসন যুক্ত করুন',
       desc:
-          'প্রথমে ওপরে ডানপাশের "+ ডেটা / জেসন যুক্ত করুন" বাটনে চাপ দিয়ে আপনার ওয়ার্ডের পুরুষ ও মহিলার তালিকা আপলোড করুন।',
+          'প্রথমে ওপরে ডানপাশের "+ ডেটা / জেসন" বাটনে চাপ দিয়ে আপনার ওয়ার্ডের পুরুষ ও মহিলার জেসন কোড পেস্ট করুন বা ফাইল আপলোড করুন।',
     ),
     SlideItem(
       icon: Icons.search_rounded,
@@ -466,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (queryTokens.isNotEmpty) {
         final combined = normalizeSearchText(
-          '${v.serial} ${v.name} ${v.guardian} ${v.mother} ${v.address} ${v.voterNo}',
+          '${v.serial}${v.name} ${v.guardian}${v.mother} ${v.address}${v.voterNo}',
         );
         for (final token in queryTokens) {
           if (!combined.contains(token)) return false;
@@ -479,6 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openImportDialog() {
     final TextEditingController wardInputCtrl =
         TextEditingController(text: _wardFilterController.text);
+    final TextEditingController jsonPasteCtrl = TextEditingController();
     int maleCount = 0;
     int femaleCount = 0;
 
@@ -491,7 +492,93 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            Future<void> pickAndImport(String gender) async {
+            Future<void> processJsonContent(
+                String rawJson, String gender) async {
+              final wardText = wardInputCtrl.text.trim();
+              if (wardText.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('অনুগ্রহ করে আগে ওয়ার্ড নম্বর লিখুন!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                return;
+              }
+              if (rawJson.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('আগে জেসন (JSON) লেখাটি পেস্ট করুন!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                return;
+              }
+
+              try {
+                // যদি কোড ব্লকের ```json ... ``` চিহ্ন থাকে তা পরিষ্কার করা
+                String cleaned = rawJson.trim();
+                if (cleaned.startsWith('```json')) {
+                  cleaned = cleaned.substring(7);
+                } else if (cleaned.startsWith('```')) {
+                  cleaned = cleaned.substring(3);
+                }
+                if (cleaned.endsWith('```')) {
+                  cleaned = cleaned.substring(0, cleaned.length - 3);
+                }
+                cleaned = cleaned.trim();
+
+                final dynamic parsed = jsonDecode(cleaned);
+                List<dynamic> list = [];
+                if (parsed is List) {
+                  list = parsed;
+                } else if (parsed is Map && parsed['voters'] is List) {
+                  list = parsed['voters'];
+                }
+
+                final imported = list
+                    .map((item) => Voter.fromJson(
+                          Map<String, dynamic>.from(item),
+                          defaultWard: wardText,
+                          defaultGender: gender,
+                        ))
+                    .toList();
+
+                setState(() {
+                  _allVoters.removeWhere(
+                      (v) => v.ward == wardText && v.gender == gender);
+                  _allVoters.addAll(imported);
+                });
+                await _saveVoters();
+
+                setModalState(() {
+                  jsonPasteCtrl.clear();
+                  if (gender == 'male') {
+                    maleCount = imported.length;
+                  } else {
+                    femaleCount = imported.length;
+                  }
+                });
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          '${toBanglaDigits(imported.length.toString())} জন ${gender == 'male' ? 'পুরুষ' : 'মহিলা'} ভোটার যুক্ত হয়েছে!'),
+                      backgroundColor: const Color(0xFF006A4E),
+                    ),
+                  );
+                }
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('সঠিক জেসন (JSON) কোড পেস্ট করুন!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+
+            Future<void> pickFileAndImport(String gender) async {
               final wardText = wardInputCtrl.text.trim();
               if (wardText.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -509,66 +596,17 @@ class _HomeScreenState extends State<HomeScreen> {
               );
 
               if (result != null && result.files.single.path != null) {
-                try {
-                  final file = File(result.files.single.path!);
-                  final content = await file.readAsString();
-                  final dynamic parsed = jsonDecode(content);
-
-                  List<dynamic> list = [];
-                  if (parsed is List) {
-                    list = parsed;
-                  } else if (parsed is Map && parsed['voters'] is List) {
-                    list = parsed['voters'];
-                  }
-
-                  final imported = list
-                      .map((item) => Voter.fromJson(
-                            Map<String, dynamic>.from(item),
-                            defaultWard: wardText,
-                            defaultGender: gender,
-                          ))
-                      .toList();
-
-                  setState(() {
-                    _allVoters.removeWhere(
-                        (v) => v.ward == wardText && v.gender == gender);
-                    _allVoters.addAll(imported);
-                  });
-                  await _saveVoters();
-
-                  setModalState(() {
-                    if (gender == 'male') {
-                      maleCount = imported.length;
-                    } else {
-                      femaleCount = imported.length;
-                    }
-                  });
-
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                            '${toBanglaDigits(imported.length.toString())} জন ${gender == 'male' ? 'পুরুষ' : 'মহিলা'} ভোটার যুক্ত হয়েছে!'),
-                        backgroundColor: const Color(0xFF006A4E),
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('সঠিক জেসন (JSON) ফাইল নির্বাচন করুন!'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
+                final file = File(result.files.single.path!);
+                final content = await file.readAsString();
+                await processJsonContent(content, gender);
               }
             }
 
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
-                top: 20,
+                top: 16,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               child: Column(
@@ -589,74 +627,137 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   const Text(
-                    'ওয়ার্ড নম্বর লিখুন (বাধ্যতামূলক)',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    '১. ওয়ার্ড নম্বর লিখুন (বাধ্যতামূলক)',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: wardInputCtrl,
                     decoration: InputDecoration(
                       hintText: 'যেমন: ৮ বা ৯',
+                      isDense: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF006A4E),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        '২. সরাসরি জেসন কোড পেস্ট করুন',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final data = await Clipboard.getData('text/plain');
+                          if (data?.text != null) {
+                            setModalState(() {
+                              jsonPasteCtrl.text = data!.text!;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.paste, size: 16),
+                        label: const Text('পেস্ট করুন'),
+                      ),
+                    ],
+                  ),
+                  TextField(
+                    controller: jsonPasteCtrl,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      hintText: 'এখানে কপি করা [ { "serial": ... } ] পেস্ট করুন...',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.all(10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF006A4E),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () =>
+                              processJsonContent(jsonPasteCtrl.text, 'male'),
+                          icon: const Icon(Icons.male, size: 20),
+                          label: Text(
+                            maleCount > 0
+                                ? 'পুরুষ যুক্ত (${toBanglaDigits(maleCount.toString())})'
+                                : 'পুরুষ হিসেবে সেভ',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
-                      onPressed: () => pickAndImport('male'),
-                      icon: const Icon(Icons.male),
-                      label: Text(
-                        maleCount > 0
-                            ? 'পুরুষ ভোটার যুক্ত হয়েছে (${toBanglaDigits(maleCount.toString())} জন)'
-                            : 'পুরুষ ভোটার জেসন আপলোড করুন',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFB01E68),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () =>
+                              processJsonContent(jsonPasteCtrl.text, 'female'),
+                          icon: const Icon(Icons.female, size: 20),
+                          label: Text(
+                            femaleCount > 0
+                                ? 'মহিলা যুক্ত (${toBanglaDigits(femaleCount.toString())})'
+                                : 'মহিলা হিসেবে সেভ',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  const Text(
+                    'অথবা ফোন থেকে .json ফাইল নির্বাচন করুন:',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => pickFileAndImport('male'),
+                          icon: const Icon(Icons.upload_file, size: 18),
+                          label: const Text('পুরুষ ফাইল'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => pickFileAndImport('female'),
+                          icon: const Icon(Icons.upload_file, size: 18),
+                          label: const Text('মহিলা ফাইল'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
+                    height: 44,
+                    child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFB01E68),
+                        backgroundColor: Colors.grey.shade800,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
                       ),
-                      onPressed: () => pickAndImport('female'),
-                      icon: const Icon(Icons.female),
-                      label: Text(
-                        femaleCount > 0
-                            ? 'মহিলা ভোটার যুক্ত হয়েছে (${toBanglaDigits(femaleCount.toString())} জন)'
-                            : 'মহিলা ভোটার জেসন আপলোড করুন',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: OutlinedButton(
                       onPressed: () => Navigator.pop(ctx),
                       child: const Text('সম্পন্ন',
                           style: TextStyle(fontSize: 16)),
@@ -838,7 +939,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'ওপরে ডানপাশের "+ ডেটা / জেসন" বাটনে চাপ দিয়ে পুরুষ ও মহিলার জেসন ফাইল আপলোড করুন।',
+                            'ওপরে ডানপাশের "+ ডেটা / জেসন" বাটনে চাপ দিয়ে সরাসরি জেসন কোড পেস্ট করুন অথবা ফাইল আপলোড করুন।',
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -1136,8 +1237,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _openFacebookPage() async {
     final Uri fbAppUri = Uri.parse(
-        'fb://facewebmodal/f?href=https://www.facebook.com/Officialahm');
-    final Uri webUri = Uri.parse('https://www.facebook.com/Officialahm');
+        'fb://facewebmodal/f?href=[https://www.facebook.com/Officialahm](https://www.facebook.com/Officialahm)');
+    final Uri webUri = Uri.parse('[https://www.facebook.com/Officialahm](https://www.facebook.com/Officialahm)');
 
     try {
       if (await canLaunchUrl(fbAppUri)) {
@@ -1463,7 +1564,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       onPressed: () {
                         Clipboard.setData(const ClipboardData(
-                            text: 'https://github.com/NillBroun/VOTE/releases'));
+                            text: '[https://github.com/NillBroun/VOTE/releases](https://github.com/NillBroun/VOTE/releases)'));
                         setState(() => _githubCopied = true);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

@@ -1,1 +1,49 @@
+name: Build VOTE Android APK
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      - name: Create Android platform files
+        run: flutter create . --org com.ahm --project-name vote --platforms android
+
+      - name: Set App Label and URL Permissions
+        run: |
+          sed -i 's/android:label="vote"/android:label="ভোট"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<queries><intent><action android:name="android.intent.action.VIEW" \/><data android:scheme="https" \/><\/intent><\/queries><application/g' android/app/src/main/AndroidManifest.xml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate White Background App Icon
+        run: dart run flutter_launcher_icons
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VOTE-Voter-Slip-Finder-APK
+          path: build/app/outputs/flutter-apk/app-release.apk

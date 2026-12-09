@@ -27,15 +27,15 @@ jobs:
       - name: Create Android platform files
         run: flutter create . --org com.ahm --project-name vote --platforms android
 
-      - name: Configure Android SDK, App Label & Permissions
+      - name: Configure Android SDK 36, App Label & Permissions
         run: |
           sed -i 's/android:label="vote"/android:label="ভোট"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<queries><intent><action android:name="android.intent.action.VIEW" \/><data android:scheme="https" \/><\/intent><\/queries><application/g' android/app/src/main/AndroidManifest.xml
           if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle.kts
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' android/app/build.gradle.kts
           elif [ -f android/app/build.gradle ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle
-            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' android/app/build.gradle
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/g' android/app/build.gradle
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/g' android/app/build.gradle
           fi
 
       - name: Install dependencies

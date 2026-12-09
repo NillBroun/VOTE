@@ -78,7 +78,7 @@ class _VoteAppState extends State<VoteApp> {
         ),
       ),
       home: widget.seenOnboarding
-          ? HomeScreen(
+          ? FolderHomeScreen(
               isDark: _isDark,
               isLargeFont: _isLargeFont,
               onThemeChanged: _updateTheme,
@@ -137,22 +137,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<SlideItem> _slides = const [
     SlideItem(
-      icon: Icons.upload_file_rounded,
-      title: '১. ডেটা বা জেসন যুক্ত করুন',
+      icon: Icons.create_new_folder_rounded,
+      title: '১. আপনার ওয়ার্ড বা ভোটারদের জন্য ফোল্ডার তৈরি করুন',
       desc:
-          'প্রথমে ওপরে ডানপাশের "+ ডেটা / জেসন" বাটনে চাপ দিয়ে আপনার ওয়ার্ডের পুরুষ ও মহিলার জেসন কোড পেস্ট করুন বা ফাইল আপলোড করুন।',
+          'হোম স্ক্রিনের নিচে গোল "+" বাটনে চাপ দিয়ে ফোল্ডারের নাম লিখুন। ভেতরে স্বয়ংক্রিয়ভাবে পুরুষ ও মহিলা দুটি অংশ তৈরি হয়ে যাবে।',
     ),
     SlideItem(
-      icon: Icons.search_rounded,
-      title: '২. দ্রুত নাম ও সিরিয়াল খুঁজুন',
+      icon: Icons.upload_file_rounded,
+      title: '২. ধাপে ধাপে জেসন ফাইল আপলোড করুন',
       desc:
-          'সার্চ বারে ভোটারের নাম, পিতার নাম বা বাড়ির নাম লিখলেই মুহূর্তেই তার ক্রমিক নম্বর ও পৃষ্ঠা নম্বর চলে আসবে।',
+          'ফোল্ডারের ভেতরে "আপনার জেসন ফাইল আপলোড করুন" বাটনে চাপ দিয়ে পুরুষ বা মহিলা নির্বাচন করুন এবং ধাপে ধাপে ডেটা যুক্ত করুন।',
     ),
     SlideItem(
       icon: Icons.check_circle_outline_rounded,
-      title: '৩. কার্ড বিতরণ হিসাব রাখুন',
+      title: '৩. ক্রমিক অনুযায়ী খুঁজুন ও বিতরণ হিসাব রাখুন',
       desc:
-          'কার্ড দেওয়া হয়ে গেলে "কার্ড দেওয়া হয়েছে" বাটনে চাপ দিয়ে টিক দিয়ে রাখুন। ইন্টারনেট ছাড়াই এটি ১০০% কাজ করবে।',
+          'সব ডেটা স্বয়ংক্রিয়ভাবে ক্রমিক নম্বর অনুযায়ী সাজানো থাকবে। কার্ড বিতরণ হয়ে গেলে টিক দিয়ে রাখুন— ১০০% অফলাইনে চলবে।',
     ),
   ];
 
@@ -160,7 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     widget.onFinish();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => HomeScreen(
+        builder: (_) => FolderHomeScreen(
           isDark: widget.isDark,
           isLargeFont: widget.isLargeFont,
           onThemeChanged: widget.onThemeChanged,
@@ -212,7 +212,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           item.title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -220,7 +220,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           item.desc,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 17, height: 1.5),
+                          style: const TextStyle(fontSize: 16, height: 1.5),
                         ),
                       ],
                     ),
@@ -285,11 +285,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-// ==================== ভোটার মডেল ====================
+// ==================== সংখ্যা রূপান্তর ও সর্টিং হেল্পার ====================
+String toBanglaDigits(String input) {
+  const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  String out = input;
+  for (int i = 0; i < 10; i++) {
+    out = out.replaceAll(en[i], bn[i]);
+  }
+  return out;
+}
+
+String toEnglishDigits(String input) {
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  String out = input;
+  for (int i = 0; i < 10; i++) {
+    out = out.replaceAll(bn[i], en[i]);
+  }
+  return out;
+}
+
+String normalizeSearchText(String input) {
+  return toEnglishDigits(input).toLowerCase().trim();
+}
+
+int parseSerialNumber(String serial) {
+  final digitsOnly = toEnglishDigits(serial).replaceAll(RegExp(r'[^0-9]'), '');
+  return int.tryParse(digitsOnly) ?? 999999999;
+}
+
+// ==================== ডেটা মডেল (ফোল্ডার ও ভোটার) ====================
 class Voter {
-  final String id;
-  final String ward;
-  final String gender;
   final String serial;
   final String page;
   final String name;
@@ -302,9 +329,6 @@ class Voter {
   bool delivered;
 
   Voter({
-    required this.id,
-    required this.ward,
-    required this.gender,
     required this.serial,
     required this.page,
     required this.name,
@@ -317,10 +341,13 @@ class Voter {
     this.delivered = false,
   });
 
+  bool get isBlank =>
+      name.trim().isEmpty &&
+      voterNo.trim().isEmpty &&
+      guardian.trim().isEmpty &&
+      address.trim().isEmpty;
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'ward': ward,
-        'gender': gender,
         'serial': serial,
         'page': page,
         'name': name,
@@ -333,76 +360,113 @@ class Voter {
         'delivered': delivered,
       };
 
-  factory Voter.fromJson(Map<String, dynamic> json,
-      {String defaultWard = '', String defaultGender = 'male'}) {
+  factory Voter.fromJson(Map<String, dynamic> json) {
     final serialVal = (json['serial'] ??
             json['ক্রমিক'] ??
             json['ক্রমিক_নং'] ??
             json['sl'] ??
             '')
-        .toString();
-    final pageVal =
-        (json['page'] ?? json['পৃষ্ঠা'] ?? json['পৃষ্ঠা_নং'] ?? '').toString();
-    final wardVal =
-        (json['ward'] ?? json['ওয়ার্ড'] ?? defaultWard).toString().trim();
-    final genderVal =
-        (json['gender'] ?? defaultGender).toString().toLowerCase();
+        .toString()
+        .trim();
+    final pageVal = (json['page'] ?? json['পৃষ্ঠা'] ?? json['পৃষ্ঠা_নং'] ?? '')
+        .toString()
+        .trim();
+    final voterNoVal = (json['voterNo'] ?? json['ভোটার_নং'] ?? json['nid'] ?? '')
+        .toString()
+        .trim();
+    final nameVal = (json['name'] ?? json['নাম'] ?? '').toString().trim();
 
     return Voter(
-      id: json['id']?.toString() ??
-          '${wardVal}_${genderVal}_${serialVal}_${json['voterNo'] ?? json['name']}',
-      ward: wardVal,
-      gender: (genderVal == 'female' || genderVal == 'মহিলা') ? 'female' : 'male',
       serial: serialVal,
       page: pageVal,
-      name: (json['name'] ?? json['নাম'] ?? '').toString(),
-      voterNo:
-          (json['voterNo'] ?? json['ভোটার_নং'] ?? json['nid'] ?? '').toString(),
+      name: nameVal,
+      voterNo: voterNoVal,
       guardian: (json['guardian'] ??
               json['father'] ??
               json['husband'] ??
               json['পিতা'] ??
               json['স্বামী'] ??
               '')
-          .toString(),
-      mother: (json['mother'] ?? json['মাতা'] ?? '').toString(),
-      profession: (json['profession'] ?? json['পেশা'] ?? '').toString(),
-      dob: (json['dob'] ?? json['জন্ম_তারিখ'] ?? '').toString(),
-      address: (json['address'] ?? json['ঠিকানা'] ?? '').toString(),
+          .toString()
+          .trim(),
+      mother: (json['mother'] ?? json['মাতা'] ?? '').toString().trim(),
+      profession: (json['profession'] ?? json['পেশা'] ?? '').toString().trim(),
+      dob: (json['dob'] ?? json['জন্ম_তারিখ'] ?? '').toString().trim(),
+      address: (json['address'] ?? json['ঠিকানা'] ?? '').toString().trim(),
       delivered: json['delivered'] == true,
     );
   }
 }
 
-// ==================== সংখ্যা রূপান্তর (ইংরেজি <-> বাংলা) ====================
-String toBanglaDigits(String input) {
-  const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-  String out = input;
-  for (int i = 0; i < 10; i++) {
-    out = out.replaceAll(en[i], bn[i]);
+class WardFolder {
+  final String id;
+  String title;
+  List<Voter> maleVoters;
+  List<Voter> femaleVoters;
+
+  WardFolder({
+    required this.id,
+    required this.title,
+    required this.maleVoters,
+    required this.femaleVoters,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'maleVoters': maleVoters.map((v) => v.toJson()).toList(),
+        'femaleVoters': femaleVoters.map((v) => v.toJson()).toList(),
+      };
+
+  factory WardFolder.fromJson(Map<String, dynamic> json) {
+    final folder = WardFolder(
+      id: json['id']?.toString() ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
+      title: (json['title'] ?? 'ফোল্ডার').toString(),
+      maleVoters: (json['maleVoters'] as List<dynamic>? ?? [])
+          .map((e) => Voter.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      femaleVoters: (json['femaleVoters'] as List<dynamic>? ?? [])
+          .map((e) => Voter.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+    folder.sortAndDeduplicate();
+    return folder;
   }
-  return out;
+
+  void sortAndDeduplicate() {
+    maleVoters = _cleanAndSort(maleVoters);
+    femaleVoters = _cleanAndSort(femaleVoters);
+  }
+
+  static List<Voter> _cleanAndSort(List<Voter> list) {
+    final Map<String, Voter> uniqueMap = {};
+    for (final v in list) {
+      final int numSerial = parseSerialNumber(v.serial);
+      final String key = numSerial != 999999999
+          ? 's_$numSerial'
+          : 'raw_${v.serial}_${v.voterNo}_${v.name}';
+      if (uniqueMap.containsKey(key)) {
+        final existing = uniqueMap[key]!;
+        v.delivered = existing.delivered || v.delivered;
+      }
+      uniqueMap[key] = v;
+    }
+    final result = uniqueMap.values.toList();
+    result.sort(
+        (a, b) => parseSerialNumber(a.serial).compareTo(parseSerialNumber(b.serial)));
+    return result;
+  }
 }
 
-String normalizeSearchText(String input) {
-  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-  const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-  String out = input.toLowerCase().trim();
-  for (int i = 0; i < 10; i++) {
-    out = out.replaceAll(bn[i], en[i]);
-  }
-  return out;
-}
-
-// ==================== মূল হোম স্ক্রিন ====================
-class HomeScreen extends StatefulWidget {
+// ==================== ১. হোম স্ক্রিন: ফোল্ডার তালিকা ====================
+class FolderHomeScreen extends StatefulWidget {
   final bool isDark;
   final bool isLargeFont;
   final ValueChanged<bool> onThemeChanged;
   final ValueChanged<bool> onFontSizeChanged;
 
-  const HomeScreen({
+  const FolderHomeScreen({
     super.key,
     required this.isDark,
     required this.isLargeFont,
@@ -411,65 +475,474 @@ class HomeScreen extends StatefulWidget {
   });
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<FolderHomeScreen> createState() => _FolderHomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  List<Voter> _allVoters = [];
-  String _selectedGender = 'all';
-  bool _pendingOnly = false;
-  final TextEditingController _wardFilterController = TextEditingController();
-  final TextEditingController _searchController = TextEditingController();
+class _FolderHomeScreenState extends State<FolderHomeScreen> {
+  List<WardFolder> _folders = [];
+  String _globalSearch = '';
+  bool _isSearching = false;
 
   @override
   void initState() {
     super.initState();
-    _loadVoters();
+    _loadFolders();
   }
 
-  Future<void> _loadVoters() async {
+  Future<void> _loadFolders() async {
     final prefs = await SharedPreferences.getInstance();
-    final String? rawData = prefs.getString('voters_data_v1');
-    if (rawData != null && rawData.isNotEmpty) {
-      final List<dynamic> decoded = jsonDecode(rawData);
+    final String? raw = prefs.getString('vote_folders_v3');
+    if (raw != null && raw.isNotEmpty) {
+      final List<dynamic> decoded = jsonDecode(raw);
       setState(() {
-        _allVoters = decoded.map((e) => Voter.fromJson(e)).toList();
+        _folders = decoded
+            .map((e) => WardFolder.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       });
     }
   }
 
-  Future<void> _saveVoters() async {
+  Future<void> _saveFolders() async {
     final prefs = await SharedPreferences.getInstance();
-    final String encoded =
-        jsonEncode(_allVoters.map((v) => v.toJson()).toList());
-    await prefs.setString('voters_data_v1', encoded);
+    final String encoded = jsonEncode(_folders.map((f) => f.toJson()).toList());
+    await prefs.setString('vote_folders_v3', encoded);
   }
 
+  void _showCreateFolderDialog() {
+    final TextEditingController titleCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'আপনার ওয়ার্ড বা ভোটারদের জন্য ফোল্ডার তৈরি করুন',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        content: TextField(
+          controller: titleCtrl,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'ফোল্ডারের নাম লিখুন',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('বাতিল'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF006A4E),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final name = titleCtrl.text.trim();
+              if (name.isEmpty) return;
+              final newFolder = WardFolder(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                title: name,
+                maleVoters: [],
+                femaleVoters: [],
+              );
+              setState(() {
+                _folders.add(newFolder);
+              });
+              await _saveFolders();
+              if (ctx.mounted) Navigator.pop(ctx);
+
+              if (mounted) {
+                _openFolder(newFolder);
+              }
+            },
+            child: const Text('সেভ করুন'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteFolder(WardFolder folder) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('"${folder.title}" ফোল্ডার মুছবেন?'),
+        content: const Text(
+          'এই ফোল্ডারের ভেতরের পুরুষ ও মহিলা সব ভোটার তালিকা এবং বিতরণের হিসাব স্থায়ীভাবে মুছে যাবে।',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('না, থাকুক'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              setState(() {
+                _folders.removeWhere((f) => f.id == folder.id);
+              });
+              await _saveFolders();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('হ্যাঁ, মুছে ফেলুন'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFolder(WardFolder folder) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FolderDetailScreen(
+          folder: folder,
+          isDark: widget.isDark,
+          onSave: _saveFolders,
+        ),
+      ),
+    );
+    setState(() {});
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          folders: _folders,
+          isDark: widget.isDark,
+          isLargeFont: widget.isLargeFont,
+          onThemeChanged: widget.onThemeChanged,
+          onFontSizeChanged: widget.onFontSizeChanged,
+          onFoldersUpdated: (updated) async {
+            setState(() => _folders = updated);
+            await _saveFolders();
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final displayedFolders = _globalSearch.trim().isEmpty
+        ? _folders
+        : _folders
+            .where((f) =>
+                f.title.toLowerCase().contains(_globalSearch.toLowerCase()))
+            .toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: widget.isDark ? null : const Color(0xFF006A4E),
+        foregroundColor: widget.isDark ? const Color(0xFF2ECC71) : Colors.white,
+        title: _isSearching
+            ? TextField(
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  hintText: 'ফোল্ডারের নাম খুঁজুন...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  border: InputBorder.none,
+                ),
+                onChanged: (val) => setState(() => _globalSearch = val),
+              )
+            : const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ভোটার স্লিপ ও',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      height: 1.15,
+                    ),
+                  ),
+                  Text(
+                    'সিরিয়াল ফাইন্ডার',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      height: 1.15,
+                    ),
+                  ),
+                ],
+              ),
+        actions: [
+          IconButton(
+            tooltip: 'ফোল্ডার খুঁজুন',
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                _globalSearch = '';
+              });
+            },
+          ),
+          IconButton(
+            tooltip: 'সেটিংস',
+            icon: const Icon(Icons.settings),
+            onPressed: _openSettings,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: displayedFolders.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.folder_special_rounded,
+                              size: 76, color: Colors.grey.shade400),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'আপনার ওয়ার্ড বা ভোটারদের জন্য ফোল্ডার তৈরি করুন',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 19, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'নিচের গোল "+" বাটনে চাপ দিয়ে ফোল্ডারের নাম লিখুন। ফোল্ডার সেভ হলেই ভেতরে স্বয়ংক্রিয়ভাবে পুরুষ ও মহিলা দুটি অংশ তৈরি হয়ে যাবে।',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 15),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+                    itemCount: displayedFolders.length,
+                    itemBuilder: (context, index) {
+                      final folder = displayedFolders[index];
+                      final totalVoters =
+                          folder.maleVoters.length + folder.femaleVoters.length;
+                      final deliveredCount = folder.maleVoters
+                              .where((v) => !v.isBlank && v.delivered)
+                              .length +
+                          folder.femaleVoters
+                              .where((v) => !v.isBlank && v.delivered)
+                              .length;
+
+                      return Card(
+                        elevation: 2,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _openFolder(folder),
+                          onLongPress: () => _confirmDeleteFolder(folder),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14.0),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF00A86B),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    toBanglaDigits((index + 1).toString()),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        folder.title,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF006A4E)
+                                                  .withOpacity(0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              'পুরুষ: ${toBanglaDigits(folder.maleVoters.length.toString())}',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF006A4E),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFB01E68)
+                                                  .withOpacity(0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              'মহিলা: ${toBanglaDigits(folder.femaleVoters.length.toString())}',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFFB01E68),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          color: Colors.redAccent, size: 22),
+                                      onPressed: () =>
+                                          _confirmDeleteFolder(folder),
+                                    ),
+                                    Text(
+                                      'মোট ${toBanglaDigits(totalVoters.toString())} জন',
+                                      style: const TextStyle(
+                                        color: Color(0xFF00A86B),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    if (totalVoters > 0)
+                                      Text(
+                                        'বিতরণ: ${toBanglaDigits(deliveredCount.toString())}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          // নিচে স্পষ্ট নির্দেশনা ও ডানপাশে গোল রাউন্ড + বাটন
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 6,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'আপনার ওয়ার্ড বা ভোটারদের জন্য ফোল্ডার তৈরি করুন',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: FloatingActionButton(
+                    shape: const CircleBorder(),
+                    backgroundColor: const Color(0xFF00A86B),
+                    foregroundColor: Colors.white,
+                    tooltip: 'ফোল্ডার তৈরি করুন',
+                    onPressed: _showCreateFolderDialog,
+                    child: const Icon(Icons.add, size: 30),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==================== ২. ফোল্ডারের ভেতরের স্ক্রিন (স্বয়ংক্রিয় পুরুষ ও মহিলা ভাগ) ====================
+class FolderDetailScreen extends StatefulWidget {
+  final WardFolder folder;
+  final bool isDark;
+  final Future<void> Function() onSave;
+
+  const FolderDetailScreen({
+    super.key,
+    required this.folder,
+    required this.isDark,
+    required this.onSave,
+  });
+
+  @override
+  State<FolderDetailScreen> createState() => _FolderDetailScreenState();
+}
+
+class _FolderDetailScreenState extends State<FolderDetailScreen> {
+  String _activeTab = 'male'; // 'male' অথবা 'female'
+  bool _pendingOnly = false;
+  final TextEditingController _searchController = TextEditingController();
+
+  List<Voter> get _currentList => _activeTab == 'male'
+      ? widget.folder.maleVoters
+      : widget.folder.femaleVoters;
+
   List<Voter> get _filteredVoters {
-    final wardQuery = normalizeSearchText(_wardFilterController.text);
     final query = normalizeSearchText(_searchController.text);
-    final queryTokens =
+    final tokens =
         query.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
 
-    return _allVoters.where((v) {
-      if (_selectedGender != 'all' && v.gender != _selectedGender) {
-        return false;
-      }
-      if (_pendingOnly && v.delivered) {
-        return false;
-      }
-      if (wardQuery.isNotEmpty) {
-        final vWard = normalizeSearchText(v.ward);
-        if (vWard != wardQuery && !vWard.contains(wardQuery)) {
-          return false;
-        }
-      }
-      if (queryTokens.isNotEmpty) {
+    return _currentList.where((v) {
+      if (_pendingOnly && (v.delivered || v.isBlank)) return false;
+      if (tokens.isNotEmpty) {
         final combined = normalizeSearchText(
           '${v.serial}${v.name} ${v.guardian}${v.mother} ${v.address}${v.voterNo}',
         );
-        for (final token in queryTokens) {
-          if (!combined.contains(token)) return false;
+        for (final t in tokens) {
+          if (!combined.contains(t)) return false;
         }
       }
       return true;
@@ -477,11 +950,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openImportDialog() {
-    final TextEditingController wardInputCtrl =
-        TextEditingController(text: _wardFilterController.text);
-    final TextEditingController jsonPasteCtrl = TextEditingController();
-    int maleCount = 0;
-    int femaleCount = 0;
+    String? selectedGender; // প্রথমে পুরুষ নাকি মহিলা নির্বাচন করবে
+    final TextEditingController pasteCtrl = TextEditingController();
+    int sessionCount = 0;
 
     showModalBottomSheet(
       context: context,
@@ -492,13 +963,11 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            Future<void> processJsonContent(
-                String rawJson, String gender) async {
-              final wardText = wardInputCtrl.text.trim();
-              if (wardText.isEmpty) {
+            Future<void> handleImport(String rawJson) async {
+              if (selectedGender == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('অনুগ্রহ করে আগে ওয়ার্ড নম্বর লিখুন!'),
+                    content: Text('অনুগ্রহ করে আগে পুরুষ নাকি মহিলা নির্বাচন করুন!'),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -515,7 +984,6 @@ class _HomeScreenState extends State<HomeScreen> {
               }
 
               try {
-                // যদি কোড ব্লকের ```json ... ``` চিহ্ন থাকে তা পরিষ্কার করা
                 String cleaned = rawJson.trim();
                 if (cleaned.startsWith('```json')) {
                   cleaned = cleaned.substring(7);
@@ -536,69 +1004,66 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
 
                 final imported = list
-                    .map((item) => Voter.fromJson(
-                          Map<String, dynamic>.from(item),
-                          defaultWard: wardText,
-                          defaultGender: gender,
-                        ))
+                    .map((item) =>
+                        Voter.fromJson(Map<String, dynamic>.from(item)))
                     .toList();
 
                 setState(() {
-                  _allVoters.removeWhere(
-                      (v) => v.ward == wardText && v.gender == gender);
-                  _allVoters.addAll(imported);
+                  if (selectedGender == 'male') {
+                    widget.folder.maleVoters.addAll(imported);
+                  } else {
+                    widget.folder.femaleVoters.addAll(imported);
+                  }
+                  // ডাবল এন্ট্রি মুছে ক্রমিক নম্বর অনুযায়ী অটো-সাজানো
+                  widget.folder.sortAndDeduplicate();
+                  _activeTab = selectedGender!;
                 });
-                await _saveVoters();
+
+                await widget.onSave();
 
                 setModalState(() {
-                  jsonPasteCtrl.clear();
-                  if (gender == 'male') {
-                    maleCount = imported.length;
-                  } else {
-                    femaleCount = imported.length;
-                  }
+                  pasteCtrl.clear();
+                  sessionCount += imported.length;
                 });
 
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          '${toBanglaDigits(imported.length.toString())} জন ${gender == 'male' ? 'পুরুষ' : 'মহিলা'} ভোটার যুক্ত হয়েছে!'),
+                        '${selectedGender == 'male' ? 'পুরুষ' : 'মহিলা'} তালিকায় ${toBanglaDigits(imported.length.toString())} জন যুক্ত ও ক্রম অনুযায়ী সাজানো হয়েছে!',
+                      ),
                       backgroundColor: const Color(0xFF006A4E),
                     ),
                   );
                 }
-              } catch (e) {
+              } catch (_) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('সঠিক জেসন (JSON) কোড পেস্ট করুন!'),
+                    content: Text('সঠিক জেসন (JSON) ফরম্যাট পেস্ট করুন!'),
                     backgroundColor: Colors.red,
                   ),
                 );
               }
             }
 
-            Future<void> pickFileAndImport(String gender) async {
-              final wardText = wardInputCtrl.text.trim();
-              if (wardText.isEmpty) {
+            Future<void> pickFile() async {
+              if (selectedGender == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('অনুগ্রহ করে আগে ওয়ার্ড নম্বর লিখুন!'),
+                    content: Text('অনুগ্রহ করে আগে পুরুষ নাকি মহিলা নির্বাচন করুন!'),
                     backgroundColor: Colors.red,
                   ),
                 );
                 return;
               }
-
               FilePickerResult? result = await FilePicker.platform.pickFiles(
                 type: FileType.custom,
                 allowedExtensions: ['json'],
               );
-
               if (result != null && result.files.single.path != null) {
-                final file = File(result.files.single.path!);
-                final content = await file.readAsString();
-                await processJsonContent(content, gender);
+                final content =
+                    await File(result.files.single.path!).readAsString();
+                await handleImport(content);
               }
             }
 
@@ -606,7 +1071,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
-                top: 16,
+                top: 18,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               child: Column(
@@ -616,10 +1081,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'ডেটা / জেসন যুক্ত করুন',
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
+                      const Expanded(
+                        child: Text(
+                          'আপনার জেসন ফাইল আপলোড করুন',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -629,35 +1096,76 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    '১. ওয়ার্ড নম্বর লিখুন (বাধ্যতামূলক)',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    '১. পুরুষ নাকি মহিলা? (ক্লিক করে নির্বাচন করুন):',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: wardInputCtrl,
-                    decoration: InputDecoration(
-                      hintText: 'যেমন: ৮ বা ৯',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: selectedGender == 'male'
+                                ? const Color(0xFF006A4E)
+                                : Colors.grey.shade200,
+                            foregroundColor: selectedGender == 'male'
+                                ? Colors.white
+                                : Colors.black87,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () =>
+                              setModalState(() => selectedGender = 'male'),
+                          icon: const Icon(Icons.male),
+                          label: const Text(
+                            'পুরুষ',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: selectedGender == 'female'
+                                ? const Color(0xFFB01E68)
+                                : Colors.grey.shade200,
+                            foregroundColor: selectedGender == 'female'
+                                ? Colors.white
+                                : Colors.black87,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () =>
+                              setModalState(() => selectedGender = 'female'),
+                          icon: const Icon(Icons.female),
+                          label: const Text(
+                            'মহিলা',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        '২. সরাসরি জেসন কোড পেস্ট করুন',
+                        '২. জেসন ফাইলটি এখানে পেস্ট করুন:',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       TextButton.icon(
                         onPressed: () async {
                           final data = await Clipboard.getData('text/plain');
                           if (data?.text != null) {
-                            setModalState(() {
-                              jsonPasteCtrl.text = data!.text!;
-                            });
+                            setModalState(() => pasteCtrl.text = data!.text!);
                           }
                         },
                         icon: const Icon(Icons.paste, size: 16),
@@ -666,10 +1174,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   TextField(
-                    controller: jsonPasteCtrl,
-                    maxLines: 3,
+                    controller: pasteCtrl,
+                    maxLines: 4,
                     decoration: InputDecoration(
-                      hintText: 'এখানে কপি করা [ { "serial": ... } ] পেস্ট করুন...',
+                      hintText:
+                          'কপি করা [ { "serial": ... } ] এখানে পেস্ট করুন...',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -680,89 +1189,55 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     children: [
                       Expanded(
+                        flex: 2,
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF006A4E),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          onPressed: () =>
-                              processJsonContent(jsonPasteCtrl.text, 'male'),
-                          icon: const Icon(Icons.male, size: 20),
-                          label: Text(
-                            maleCount > 0
-                                ? 'পুরুষ যুক্ত (${toBanglaDigits(maleCount.toString())})'
-                                : 'পুরুষ হিসেবে সেভ',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          onPressed: () => handleImport(pasteCtrl.text),
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: const Text(
+                            'সম্পন্ন (ওকে)',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFB01E68),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          onPressed: () =>
-                              processJsonContent(jsonPasteCtrl.text, 'female'),
-                          icon: const Icon(Icons.female, size: 20),
-                          label: Text(
-                            femaleCount > 0
-                                ? 'মহিলা যুক্ত (${toBanglaDigits(femaleCount.toString())})'
-                                : 'মহিলা হিসেবে সেভ',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                          onPressed: pickFile,
+                          icon: const Icon(Icons.upload_file, size: 18),
+                          label: const Text('ফাইল'),
                         ),
                       ),
                     ],
                   ),
-                  const Divider(height: 24),
-                  const Text(
-                    'অথবা ফোন থেকে .json ফাইল নির্বাচন করুন:',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => pickFileAndImport('male'),
-                          icon: const Icon(Icons.upload_file, size: 18),
-                          label: const Text('পুরুষ ফাইল'),
+                  if (sessionCount > 0) ...[
+                    const SizedBox(height: 10),
+                    Center(
+                      child: Text(
+                        'মোট ${toBanglaDigits(sessionCount.toString())} জন যুক্ত হয়েছে (চাইলে পরের ধাপ পেস্ট করুন অথবা বন্ধ করুন)',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF006A4E),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => pickFileAndImport('female'),
-                          icon: const Icon(Icons.upload_file, size: 18),
-                          label: const Text('মহিলা ফাইল'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey.shade800,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('সম্পন্ন',
-                          style: TextStyle(fontSize: 16)),
                     ),
-                  ),
+                  ],
                 ],
               ),
             );
@@ -772,174 +1247,201 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openSettingsScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SettingsScreen(
-          voters: _allVoters,
-          isDark: widget.isDark,
-          isLargeFont: widget.isLargeFont,
-          onThemeChanged: widget.onThemeChanged,
-          onFontSizeChanged: widget.onFontSizeChanged,
-          onVotersUpdated: (updatedList) async {
-            setState(() => _allVoters = updatedList);
-            await _saveVoters();
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredVoters;
-    final totalCount = _allVoters.length;
-    final deliveredCount = _allVoters.where((v) => v.delivered).length;
-    final pendingCount = totalCount - deliveredCount;
+    final listTotal = _currentList.length;
+    final listDelivered =
+        _currentList.where((v) => !v.isBlank && v.delivered).length;
+    final listPending =
+        _currentList.where((v) => !v.isBlank && !v.delivered).length;
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF006A4E),
         foregroundColor: Colors.white,
-        title: const Text(
-          'ভোটার স্লিপ ও সিরিয়াল ফাইন্ডার',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        title: Text(
+          widget.folder.title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        actions: [
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: const Color(0xFFF42A41),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: _openImportDialog,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text(
-              'ডেটা / জেসন',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-          ),
-          IconButton(
-            tooltip: 'সেটিংস',
-            icon: const Icon(Icons.settings),
-            onPressed: _openSettingsScreen,
-          ),
-        ],
       ),
       body: Column(
         children: [
+          // স্বয়ংক্রিয়ভাবে তৈরি হওয়া দুটি অংশ: পুরুষ ও মহিলা + নিচে জেসন আপলোড বাটন
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.all(10),
+            color: Theme.of(context).cardColor,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Expanded(
+                      child: InkWell(
+                        onTap: () => setState(() => _activeTab = 'male'),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          decoration: BoxDecoration(
+                            color: _activeTab == 'male'
+                                ? const Color(0xFF006A4E)
+                                : (widget.isDark
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade200),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.male,
+                                  color: _activeTab == 'male'
+                                      ? Colors.white
+                                      : null),
+                              const SizedBox(width: 4),
+                              Text(
+                                'পুরুষ (${toBanglaDigits(widget.folder.maleVoters.length.toString())})',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: _activeTab == 'male'
+                                      ? Colors.white
+                                      : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => setState(() => _activeTab = 'female'),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          decoration: BoxDecoration(
+                            color: _activeTab == 'female'
+                                ? const Color(0xFFB01E68)
+                                : (widget.isDark
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade200),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.female,
+                                  color: _activeTab == 'female'
+                                      ? Colors.white
+                                      : null),
+                              const SizedBox(width: 4),
+                              Text(
+                                'মহিলা (${toBanglaDigits(widget.folder.femaleVoters.length.toString())})',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: _activeTab == 'female'
+                                      ? Colors.white
+                                      : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // পুরুষ ও মহিলা অংশের নিচে স্পষ্ট আপলোড বাটন
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF42A41),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: _openImportDialog,
+                    icon: const Icon(Icons.upload_file_rounded, size: 20),
+                    label: const Text(
+                      'আপনার জেসন ফাইল আপলোড করুন',
+                      style:
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
                       child: TextField(
-                        controller: _wardFilterController,
+                        controller: _searchController,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          labelText: 'ওয়ার্ড নম্বর দিন (ঐচ্ছিক)',
-                          hintText: 'যেমন: ৮ বা ৯',
+                          hintText: 'নাম, পিতা, বাড়ি বা সিরিয়াল খুঁজুন...',
                           isDense: true,
-                          prefixIcon: const Icon(Icons.location_on_outlined),
-                          suffixIcon: _wardFilterController.text.isNotEmpty
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 18),
+                                  icon: const Icon(Icons.clear),
                                   onPressed: () {
-                                    _wardFilterController.clear();
+                                    _searchController.clear();
                                     setState(() {});
                                   },
                                 )
                               : null,
+                          filled: true,
+                          fillColor: widget.isDark
+                              ? Colors.grey.shade800
+                              : Colors.grey.shade100,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     FilterChip(
-                      label: const Text('শুধু বাকি'),
+                      label: const Text('বাকি'),
                       selected: _pendingOnly,
                       selectedColor: Colors.orange.shade200,
                       onSelected: (val) => setState(() => _pendingOnly = val),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _buildGenderTab('all', 'সকল', Icons.people),
-                    const SizedBox(width: 8),
-                    _buildGenderTab('male', 'পুরুষ', Icons.male),
-                    const SizedBox(width: 8),
-                    _buildGenderTab('female', 'মহিলা', Icons.female),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'নাম, পিতা, বাড়ি বা সিরিয়াল দিয়ে খুঁজুন...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: widget.isDark
-                        ? Colors.grey.shade800
-                        : Colors.grey.shade100,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
+
+          // ভোটার কার্ড তালিকা
           Expanded(
-            child: _allVoters.isEmpty
+            child: _currentList.isEmpty
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.folder_open_rounded,
-                              size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'এখনো কোনো ভোটার তালিকা যুক্ত করা হয়নি',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold),
+                          Icon(
+                            _activeTab == 'male' ? Icons.male : Icons.female,
+                            size: 64,
+                            color: Colors.grey.shade400,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
+                          Text(
+                            '${widget.folder.title}-এর ${_activeTab == 'male' ? 'পুরুষ' : 'মহিলা'} তালিকা এখনো খালি',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 6),
                           const Text(
-                            'ওপরে ডানপাশের "+ ডেটা / জেসন" বাটনে চাপ দিয়ে সরাসরি জেসন কোড পেস্ট করুন অথবা ফাইল আপলোড করুন।',
+                            'ওপরের লাল "আপনার জেসন ফাইল আপলোড করুন" বাটনে চাপ দিয়ে ধাপে ধাপে তালিকা যুক্ত করুন।',
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -957,30 +1459,33 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.all(10),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
-                          final voter = filtered[index];
-                          return _buildVoterCard(voter);
+                          return _buildVoterCard(filtered[index]);
                         },
                       ),
           ),
+
+          // নিচের সারাংশ বার
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: const Color(0xFF006A4E),
+            color: _activeTab == 'male'
+                ? const Color(0xFF006A4E)
+                : const Color(0xFFB01E68),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 Text(
-                  'মোট ভোটার: ${toBanglaDigits(totalCount.toString())}',
+                  'মোট (${_activeTab == 'male' ? 'পুরুষ' : 'মহিলা'}): ${toBanglaDigits(listTotal.toString())}',
                   style: const TextStyle(
                       color: Colors.white, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'বিতরণ: ${toBanglaDigits(deliveredCount.toString())}',
+                  'বিতরণ: ${toBanglaDigits(listDelivered.toString())}',
                   style: const TextStyle(
                       color: Colors.lightGreenAccent,
                       fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'বাকি: ${toBanglaDigits(pendingCount.toString())}',
+                  'বাকি: ${toBanglaDigits(listPending.toString())}',
                   style: const TextStyle(
                       color: Colors.amberAccent, fontWeight: FontWeight.bold),
                 ),
@@ -992,50 +1497,55 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildGenderTab(String key, String label, IconData icon) {
-    final bool isSelected = _selectedGender == key;
-    Color activeColor = const Color(0xFF006A4E);
-    if (key == 'female') activeColor = const Color(0xFFB01E68);
+  Widget _buildVoterCard(Voter v) {
+    final bool isMale = _activeTab == 'male';
+    final Color badgeColor =
+        isMale ? const Color(0xFF006A4E) : const Color(0xFFB01E68);
 
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _selectedGender = key),
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? activeColor
-                : (widget.isDark ? Colors.grey.shade800 : Colors.grey.shade200),
-            borderRadius: BorderRadius.circular(10),
-          ),
+    // খালি বা স্থানান্তরিত ক্রমিক নম্বরের জন্য বিশেষ ব্লাঙ্ক কার্ড
+    if (v.isBlank) {
+      return Card(
+        elevation: 1,
+        margin: const EdgeInsets.only(bottom: 10),
+        color: widget.isDark ? Colors.grey.shade900 : Colors.grey.shade100,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Colors.grey.shade400),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isSelected ? Colors.white : null,
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade600,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'ক্রমিক নম্বর: #${toBanglaDigits(v.serial)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-              const SizedBox(width: 4),
-              Text(
-                label,
+              const Text(
+                'খালি / অন্যত্র স্থানান্তরিত',
                 style: TextStyle(
+                  color: Colors.grey,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : null,
+                  fontSize: 14,
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildVoterCard(Voter v) {
-    final bool isMale = v.gender == 'male';
-    final Color badgeColor =
-        isMale ? const Color(0xFF006A4E) : const Color(0xFFB01E68);
+      );
+    }
 
     return Card(
       elevation: 2,
@@ -1071,46 +1581,23 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                Row(
-                  children: [
-                    if (v.page.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'পৃষ্ঠা: ${toBanglaDigits(v.page)}',
-                          style: const TextStyle(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
+                if (v.page.isNotEmpty)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'পৃষ্ঠা: ${toBanglaDigits(v.page)}',
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
                       ),
-                    if (v.ward.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: badgeColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'ওয়ার্ড ${toBanglaDigits(v.ward)}',
-                          style: TextStyle(
-                            color: badgeColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                    ),
+                  ),
               ],
             ),
             const Divider(height: 16),
@@ -1150,7 +1637,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   onPressed: () async {
                     setState(() => v.delivered = !v.delivered);
-                    await _saveVoters();
+                    await widget.onSave();
                   },
                   icon: Icon(v.delivered
                       ? Icons.check_circle
@@ -1184,23 +1671,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ==================== সেটিংস স্ক্রিন ====================
+// ==================== ৩. সেটিংস স্ক্রিন ====================
 class SettingsScreen extends StatefulWidget {
-  final List<Voter> voters;
+  final List<WardFolder> folders;
   final bool isDark;
   final bool isLargeFont;
   final ValueChanged<bool> onThemeChanged;
   final ValueChanged<bool> onFontSizeChanged;
-  final ValueChanged<List<Voter>> onVotersUpdated;
+  final ValueChanged<List<WardFolder>> onFoldersUpdated;
 
   const SettingsScreen({
     super.key,
-    required this.voters,
+    required this.folders,
     required this.isDark,
     required this.isLargeFont,
     required this.onThemeChanged,
     required this.onFontSizeChanged,
-    required this.onVotersUpdated,
+    required this.onFoldersUpdated,
   });
 
   @override
@@ -1212,19 +1699,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _largeFont;
   bool _githubCopied = false;
 
-  final String _aiPromptGuide = '''আমার দেওয়া ভোটার তালিকার PDF ফাইলটি থেকে প্রতিটি পাতার আসল পৃষ্ঠা নম্বর (page) এবং প্রতিটি ভোটারের আসল ক্রমিক নম্বর (serial) বের করে নিচের JSON ফরম্যাটে একটি ফাইল তৈরি করে দিন:
+  final String _aiPromptGuide = '''আমার দেওয়া ভোটার তালিকার PDF ফাইলটি থেকে প্রতিটি পাতার আসল পৃষ্ঠা নম্বর (page) এবং প্রতিটি ভোটারের আসল ক্রমিক নম্বর (serial) বের করে নিচের JSON ফরম্যাটে তৈরি করে দিন (কোনো ক্রমিক নম্বরের বিপরীতে নাম না থাকলে সেটি খালি রাখুন):
 
 [
   {
-    "serial": "২৩১",
-    "page": "৮",
-    "name": "নিবারণ জলদাস",
-    "voterNo": "১৫০২১২১৯১৮১৫",
-    "guardian": "হর কুমার জলদাস",
-    "mother": "শিউলি বালা জলদাস",
-    "profession": "ব্যবসা",
-    "dob": "১৫/০৬/১৯৫৭",
-    "address": "জলদাস বাড়ী, পশ্চিম মায়ানী, মিরশরাই, চট্টগ্রাম"
+    "serial": "০০১",
+    "page": "১",
+    "name": "দেবরাজ দেবনাথ",
+    "voterNo": "১৫০২১২৫৫৮১৭০",
+    "guardian": "রতন কুমার নাথ",
+    "mother": "সাধবী রানী নাথ",
+    "profession": "ছাত্র/ছাত্রী",
+    "dob": "৩০/০১/২০০৬",
+    "address": "পিতাম্বর গাইন বাড়ী, পশ্চিম মায়ানি, মিরশরাই, চট্টগ্রাম"
   }
 ]''';
 
@@ -1252,15 +1739,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _exportBackup() async {
-    if (widget.voters.isEmpty) {
+    if (widget.folders.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ব্যাকআপ নেওয়ার মতো কোনো তথ্য নেই!')),
+        const SnackBar(content: Text('ব্যাকআপ নেওয়ার মতো কোনো ফোল্ডার নেই!')),
       );
       return;
     }
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/vote_backup.json');
-    final encoded = jsonEncode(widget.voters.map((v) => v.toJson()).toList());
+    final file = File('${dir.path}/vote_folders_backup.json');
+    final encoded = jsonEncode(widget.folders.map((f) => f.toJson()).toList());
     await file.writeAsString(encoded);
     await Share.shareXFiles([XFile(file.path)], text: 'ভোট অ্যাপ ব্যাকআপ ফাইল');
   }
@@ -1274,8 +1761,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       try {
         final file = File(result.files.single.path!);
         final decoded = jsonDecode(await file.readAsString()) as List<dynamic>;
-        final restored = decoded.map((e) => Voter.fromJson(e)).toList();
-        widget.onVotersUpdated(restored);
+        final restored = decoded
+            .map((e) => WardFolder.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        widget.onFoldersUpdated(restored);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -1301,7 +1790,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('সতর্কবার্তা! আপনি কি নিশ্চিত?'),
         content: const Text(
-          'এটি করলে সংরক্ষিত সব ওয়ার্ডের ভোটার তালিকা ও কার্ড বিতরণের হিসাব চিরতরে মুছে যাবে।',
+          'এটি করলে সংরক্ষিত সব ফোল্ডার, ভোটার তালিকা ও কার্ড বিতরণের হিসাব চিরতরে মুছে যাবে।',
         ),
         actions: [
           TextButton(
@@ -1314,10 +1803,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () {
-              widget.onVotersUpdated([]);
+              widget.onFoldersUpdated([]);
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('সব তথ্য মুছে ফেলা হয়েছে।')),
+                const SnackBar(content: Text('সব ফোল্ডার ও তথ্য মুছে ফেলা হয়েছে।')),
               );
             },
             child: const Text('হ্যাঁ, মুছে ফেলুন'),
@@ -1333,7 +1822,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('বিতরণ হিসাব রিসেট'),
         content: const Text(
-          'ভোটার তালিকা ঠিক রেখে শুধু "বিতরণ সম্পন্ন" টিক চিহ্নগুলো মুছে ফেলতে চান?',
+          'সব ফোল্ডারের ভোটার তালিকা ঠিক রেখে শুধু "বিতরণ সম্পন্ন" টিক চিহ্নগুলো মুছে ফেলতে চান?',
         ),
         actions: [
           TextButton(
@@ -1342,10 +1831,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              for (final v in widget.voters) {
-                v.delivered = false;
+              for (final f in widget.folders) {
+                for (final v in f.maleVoters) {
+                  v.delivered = false;
+                }
+                for (final v in f.femaleVoters) {
+                  v.delivered = false;
+                }
               }
-              widget.onVotersUpdated(List.from(widget.voters));
+              widget.onFoldersUpdated(List.from(widget.folders));
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('বিতরণ হিসাব রিসেট করা হয়েছে।')),
@@ -1467,7 +1961,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.share, color: Colors.blue),
-                  title: const Text('কাজের ব্যাকআপ শেয়ার / সেভ করুন'),
+                  title: const Text('সব ফোল্ডারের ব্যাকআপ শেয়ার / সেভ করুন'),
                   subtitle: const Text('বিতরণ হিসাবসহ ফাইল সংরক্ষণ করুন'),
                   onTap: _exportBackup,
                 ),
@@ -1498,7 +1992,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading:
                       const Icon(Icons.delete_forever, color: Colors.red),
                   title: const Text(
-                    'সব তথ্য স্থায়ীভাবে মুছুন',
+                    'সব ফোল্ডার ও তথ্য স্থায়ীভাবে মুছুন',
                     style: TextStyle(
                         color: Colors.red, fontWeight: FontWeight.bold),
                   ),
